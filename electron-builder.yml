@@ -1,0 +1,35 @@
+appId: com.academia.sistema
+productName: Sistema Academia
+directories:
+  buildResources: resources
+  output: dist
+files:
+  - out/**/*
+  - '!out/**/*.map'
+  - node_modules/@prisma/client/**/*
+  - node_modules/.prisma/**/*
+  - prisma/schema.prisma
+extraResources:
+  - from: prisma/
+    to: prisma/
+    filter:
+      - '**/*.prisma'
+  - from: node_modules/.prisma/
+    to: node_modules/.prisma/
+  - from: node_modules/@prisma/client/
+    to: node_modules/@prisma/client/
+asar: true
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: resources/icon.ico
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Sistema Academia
+  artifactName: SistemaAcademia-Setup-${version}.${ext}
+  deleteAppDataOnUninstall: false

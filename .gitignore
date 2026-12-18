@@ -1,0 +1,39 @@
+# Dependencias
+node_modules/
+
+# Build e distribuicao
+out/
+dist/
+
+# Banco de dados (NUNCA subir dados reais)
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# Variaveis de ambiente e credenciais
+.env
+.env.*
+.env.local
+
+# Logs
+*.log
+npm-debug.log*
+
+# Sistema operacional
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Claude Code
+.claude/
+
+# Cache
+.cache/
+.parcel-cache/

@@ -1,0 +1,168 @@
+// Schema do banco de dados do Sistema Academia
+// Todos os dados pessoais sao armazenados criptografados (AES-256-GCM)
+// As colunas de dados pessoais sao do tipo String porque armazenam texto criptografado
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Usuarios do sistema (administradores e instrutores)
+model User {
+  id           String   @id @default(cuid())
+  name         String   // Criptografado no app
+  email        String   @unique // Criptografado no app
+  passwordHash String   @map("password_hash")
+  role         String   @default("INSTRUCTOR") // ADMIN ou INSTRUCTOR
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  workoutPlans WorkoutPlan[]
+
+  @@map("users")
+}
+
+// Planos oferecidos pela academia
+model Plan {
+  id           String   @id @default(cuid())
+  name         String   // Ex: "Plano Mensal", "Plano Trimestral"
+  type         String   // MONTHLY, QUARTERLY, SEMIANNUAL, ANNUAL
+  price        Float    // Valor em reais
+  durationDays Int      @map("duration_days") // 30, 90, 180, 365
+  description  String?
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  students Student[]
+
+  @@map("plans")
+}
+
+// Alunos da academia (dados pessoais criptografados com AES-256)
+model Student {
+  id        String   @id @default(cuid())
+  name      String   // Criptografado
+  email     String   // Criptografado
+  phone     String?  // Criptografado
+  cpf       String   // Criptografado
+  birthDate String?  @map("birth_date") // Criptografado
+  photoUrl  String?  @map("photo_url")
+  status    String   @default("ACTIVE") // ACTIVE ou INACTIVE
+
+  // Endereco (todos os campos criptografados)
+  street       String? @map("address_street")
+  number       String? @map("address_number")
+  complement   String? @map("address_complement")
+  neighborhood String? @map("address_neighborhood")
+  city         String? @map("address_city")
+  state        String? @map("address_state")
+  zipCode      String? @map("address_zip_code")
+
+  // Associacao com plano
+  planId        String?  @map("plan_id")
+  planStartDate String?  @map("plan_start_date")
+  planEndDate   String?  @map("plan_end_date")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  plan         Plan?         @relation(fields: [planId], references: [id])
+  payments     Payment[]
+  workoutPlans WorkoutPlan[]
+  workoutLogs  WorkoutLog[]
+
+  @@map("students")
+}
+
+// Registro de pagamentos dos alunos
+model Payment {
+  id          String   @id @default(cuid())
+  studentId   String   @map("student_id")
+  amount      Float    // Valor em reais
+  dueDate     String   @map("due_date") // Data de vencimento (YYYY-MM-DD)
+  paymentDate String?  @map("payment_date") // Data do pagamento efetivo
+  status      String   @default("PENDING") // PAID, PENDING, OVERDUE
+  method      String?  // PIX, CARTAO, DINHEIRO, BOLETO
+  notes       String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@map("payments")
+}
+
+// Catalogo de exercicios disponíveis
+model Exercise {
+  id          String   @id @default(cuid())
+  name        String
+  muscleGroup String   @map("muscle_group") // CHEST, BACK, SHOULDERS, BICEPS, etc.
+  description String?
+  videoUrl    String?  @map("video_url")
+  imageUrl    String?  @map("image_url")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  workoutPlanExercises WorkoutPlanExercise[]
+
+  @@map("exercises")
+}
+
+// Fichas de treino atribuidas aos alunos
+model WorkoutPlan {
+  id          String   @id @default(cuid())
+  name        String   // Ex: "Treino A - Peito e Triceps"
+  description String?
+  studentId   String   @map("student_id")
+  createdById String   @map("created_by_id")
+  active      Boolean  @default(true)
+  startDate   String?  @map("start_date")
+  endDate     String?  @map("end_date")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  student     Student              @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  createdBy   User                 @relation(fields: [createdById], references: [id])
+  exercises   WorkoutPlanExercise[]
+  workoutLogs WorkoutLog[]
+
+  @@map("workout_plans")
+}
+
+// Exercicios dentro de uma ficha de treino (tabela de juncao)
+model WorkoutPlanExercise {
+  id            String  @id @default(cuid())
+  workoutPlanId String  @map("workout_plan_id")
+  exerciseId    String  @map("exercise_id")
+  order         Int     // Ordem de exibicao na ficha
+  sets          Int     // Numero de series
+  reps          String  // Repeticoes (pode ser "12-15", "ate falha", etc.)
+  restSeconds   Int?    @map("rest_seconds") // Descanso em segundos
+  weight        String? // Carga (pode ser "20kg", "peso corporal", etc.)
+  notes         String? // Observacoes do instrutor
+
+  workoutPlan WorkoutPlan @relation(fields: [workoutPlanId], references: [id], onDelete: Cascade)
+  exercise    Exercise    @relation(fields: [exerciseId], references: [id])
+
+  @@map("workout_plan_exercises")
+}
+
+// Registro de treinos realizados pelos alunos
+model WorkoutLog {
+  id            String   @id @default(cuid())
+  studentId     String   @map("student_id")
+  workoutPlanId String   @map("workout_plan_id")
+  completedAt   DateTime @default(now()) @map("completed_at")
+  durationMin   Int?     @map("duration_minutes") // Duracao em minutos
+  notes         String?
+
+  student     Student     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  workoutPlan WorkoutPlan @relation(fields: [workoutPlanId], references: [id], onDelete: Cascade)
+
+  @@map("workout_logs")
+}
